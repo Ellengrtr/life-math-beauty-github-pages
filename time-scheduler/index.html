@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>通勤时间调度员</title>
+  <style>
+    :root{--accent:#0891b2;--warm:#eab308;--ink:#172033;--paper:#fffdf7;--line:#d9dee8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:linear-gradient(135deg,#f8fafc 0%,#fef3c7 34%,#dbeafe 68%,#ecfdf5 100%);letter-spacing:0}
+    button{font:inherit}
+    .app{min-height:100vh;display:grid;grid-template-rows:auto 1fr;gap:16px;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1100px;width:100%;margin:0 auto}
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .logo{width:52px;height:52px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:white;box-shadow:0 10px 20px #0002}
+    .logo svg{width:34px;height:34px}
+    h1{font-size:clamp(24px,4vw,42px);line-height:1.05;margin:0}
+    .meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .pill{border:1px solid var(--line);background:#ffffffcc;border-radius:999px;padding:8px 12px;font-weight:700;white-space:nowrap}
+    main{max-width:1100px;width:100%;margin:0 auto;display:grid;grid-template-columns:minmax(280px,0.95fr) minmax(320px,1.05fr);gap:18px;align-items:stretch}
+    .panel{background:#ffffffd9;border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 45px #33415522;overflow:hidden}
+    .left{display:grid;grid-template-rows:auto 1fr auto}
+    .scene{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+    .scene small{display:block;color:#5b6475;font-weight:700;margin-bottom:6px}
+    .scene h2{font-size:24px;margin:0;line-height:1.15}
+    .visual{min-height:360px;display:grid;place-items:center;padding:22px;background:linear-gradient(180deg,#ffffff,#f8fafc)}
+    .lesson{padding:14px 18px;border-top:1px solid var(--line);background:#f8fafc;color:#344054;line-height:1.45}
+    .right{padding:18px;display:grid;grid-template-rows:auto auto 1fr auto;gap:14px}
+    .score-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .score-box{display:grid;grid-template-columns:auto auto;gap:6px 10px;align-items:center}
+    .score-box b{font-size:28px;color:var(--accent)}
+    .progress-track{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+    .progress-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--warm));transition:width .35s ease}
+    .question{font-size:clamp(24px,3vw,34px);font-weight:900;line-height:1.18;margin:0}
+    .options{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+    .option{min-height:72px;border:2px solid #cbd5e1;background:#fff;border-radius:8px;padding:12px;font-weight:900;color:var(--ink);cursor:pointer;box-shadow:0 6px 0 #cbd5e1;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;text-align:center;overflow-wrap:anywhere}
+    .option:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 8px 0 #cbd5e1}
+    .option.correct{background:#dcfce7;border-color:#16a34a;box-shadow:0 6px 0 #86efac}
+    .option.wrong{background:#fee2e2;border-color:#dc2626;box-shadow:0 6px 0 #fca5a5}
+    .feedback{min-height:46px;padding:12px 14px;border-radius:8px;background:#eef2ff;color:#334155;font-weight:700;line-height:1.35}
+    .feedback.good{background:#dcfce7;color:#166534}
+    .feedback.bad{background:#fee2e2;color:#991b1b}
+    .explain-panel{border:1px solid #bfdbfe;background:#eff6ff;border-radius:8px;padding:14px;display:grid;gap:10px;line-height:1.45}
+    .explain-panel[hidden]{display:none}
+    .cpa-head{font-size:18px;font-weight:900;color:var(--accent)}
+    .cpa-step{background:#fff;border:1px solid #dbeafe;border-radius:8px;padding:12px}
+    .cpa-step b{display:block;margin-bottom:6px;color:#172033}
+    .cpa-step p{margin:0;color:#344054}
+    .try-again{font-weight:900;color:#0f766e}
+    .actions{display:flex;gap:10px}
+    .action{height:46px;border:0;border-radius:8px;padding:0 16px;font-weight:900;cursor:pointer;background:var(--accent);color:white}
+    .action.secondary{background:#334155}
+    .action.coach{background:var(--warm);color:#172033}
+    .action[hidden]{display:none}
+    .action:disabled{opacity:.45;cursor:not-allowed}
+    .option:disabled{cursor:not-allowed}
+    .receipt{width:min(310px,100%);background:#fffef5;border:2px dashed #94a3b8;padding:18px;box-shadow:0 10px 22px #0001}
+    .receipt-head{text-align:center;font-weight:900;margin-bottom:14px;color:var(--accent)}
+    .receipt div:not(.receipt-head):not(.receipt-total):not(.paid){display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dotted #cbd5e1}
+    .receipt-total{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:2px solid #172033;font-size:20px}
+    .paid{margin-top:12px;background:#ecfeff;padding:10px;border-radius:8px;text-align:center;font-weight:900}
+    .product-stage{position:relative;width:min(340px,100%);height:310px;display:grid;place-items:center}
+    .hanger{position:absolute;top:10px;width:130px;height:60px;border-top:8px solid #64748b;border-radius:50%;transform:rotate(-6deg)}
+    .shirt{width:210px;height:210px;background:linear-gradient(150deg,var(--accent),var(--warm));clip-path:polygon(22% 10%,38% 0,50% 12%,62% 0,78% 10%,94% 35%,78% 48%,78% 100%,22% 100%,22% 48%,6% 35%);display:grid;place-items:center;color:white;font-size:28px;font-weight:900;text-shadow:0 2px 8px #0005}
+    .price-tag{position:absolute;right:10px;bottom:20px;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:12px 16px;display:grid;gap:4px;transform:rotate(5deg);box-shadow:0 10px 18px #0002}
+    .price-tag small{color:var(--accent);font-weight:900}
+    .shelf{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
+    .pack{min-height:230px;border:2px solid #94a3b8;border-radius:8px;background:linear-gradient(180deg,#fff,#eff6ff);display:grid;place-items:center;padding:18px;text-align:center;box-shadow:inset 0 -18px 0 #dbeafe}
+    .pack-top{background:var(--accent);color:#fff;padding:8px 12px;border-radius:999px;font-weight:900}
+    .pack b{font-size:38px}.pack span{font-size:24px;font-weight:900;color:var(--warm)}
+    .clock{position:relative;width:260px;height:260px;border:12px solid var(--accent);border-radius:50%;background:radial-gradient(circle,#fff 0 58%,#ecfeff 59%);display:grid;place-items:center;box-shadow:0 14px 28px #0002}
+    .clock i{position:absolute;width:6px;bottom:50%;left:calc(50% - 3px);transform-origin:bottom center;background:#172033;border-radius:999px}
+    .clock .hour{height:70px}.clock .minute{height:98px;background:var(--warm)}.clock b{position:absolute;bottom:58px;font-size:28px}
+    .duration{margin-top:14px;font-size:22px;font-weight:900;color:var(--accent);text-align:center}
+    .recipe-board{display:flex;align-items:center;gap:22px}.pot{width:180px;height:155px;background:linear-gradient(180deg,#e5e7eb,#94a3b8);border-radius:20px 20px 40px 40px;position:relative;box-shadow:inset 0 -20px 0 #64748b}.pot:before{content:"";position:absolute;left:24px;right:24px;top:-28px;height:36px;background:var(--warm);border-radius:50%}
+    .recipe-lines{background:#fff7ed;border:2px solid #fed7aa;border-radius:8px;padding:18px;min-width:180px}.recipe-lines p{margin:0 0 8px}.recipe-lines b{font-size:34px;color:var(--accent)}
+    .parcel{width:260px;height:220px;background:#facc15;border:3px solid #a16207;border-radius:8px;display:grid;place-items:center;position:relative;box-shadow:0 12px 28px #0002}.parcel .tape{position:absolute;inset:0 45%;background:#fde68a}.parcel b{font-size:42px;z-index:1}.parcel span{z-index:1;font-weight:900;background:#fff;padding:8px 12px;border-radius:8px}
+    .room-wrap{display:grid;gap:14px;place-items:center}.room-grid{width:min(420px,86vw);height:260px;display:grid;border:4px solid var(--accent);background:#ecfdf5}.room-grid span{border:1px solid #a7f3d0;background:#d1fae5;animation:pop .36s both}.dims{display:flex;gap:18px;font-size:24px;color:var(--accent)}
+    @keyframes pop{from{transform:scale(.85);opacity:.35}to{transform:scale(1);opacity:1}}
+    .bars{height:260px;display:flex;align-items:end;justify-content:center;gap:18px;width:100%;padding:18px}.bar-col{display:grid;justify-items:center;gap:6px}.bar-col i{display:block;width:46px;background:linear-gradient(180deg,var(--warm),var(--accent));border-radius:8px 8px 0 0}.bar-col b{font-size:22px}.bar-col span{font-weight:700;color:#64748b}
+    .finish{text-align:center;display:grid;gap:8px}.finish b{font-size:72px;color:var(--accent)}.finish span{font-size:24px;font-weight:900}.finish p{margin:0;color:#475569;font-weight:700}
+    @media (max-width:820px){.app{padding:12px}header{display:grid}.meta{justify-content:start}main{grid-template-columns:1fr}.visual{min-height:280px}.options{grid-template-columns:1fr}.score-row{align-items:flex-start}.actions{flex-wrap:wrap}.action{flex:1;min-width:130px}.clock{width:220px;height:220px}.shelf{grid-template-columns:1fr}.recipe-board{display:grid;justify-items:center}.product-stage{height:260px}.shirt{width:180px;height:180px}.room-grid{height:220px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 18V7.5L12 3l8 4.5V18l-8 4-8-4Z" stroke="currentColor" stroke-width="2"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <h1>通勤时间调度员</h1>
+        </div>
+      </div>
+      <div class="meta">
+        <span class="pill">概念：时钟、经过时间、日程安排</span>
+        <span class="pill">回合 <b data-round>1/5</b></span>
+      </div>
+    </header>
+    <main>
+      <section class="panel left" aria-label="游戏场景">
+        <div class="scene"><small>生活场景</small><h2 data-scene></h2></div>
+        <div class="visual" data-visual></div>
+        <div class="lesson">赶车、做饭、安排作业和休息</div>
+      </section>
+      <section class="panel right" aria-label="答题区">
+        <div class="score-row">
+          <div class="score-box"><span>得分</span><b data-score>0</b></div>
+          <div class="actions">
+            <button class="action secondary" type="button" data-reset>重新开始</button>
+            <button class="action coach" type="button" data-explain hidden>讲解</button>
+            <button class="action" type="button" data-next disabled>下一题</button>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true"><i data-progress></i></div>
+        <p class="question" data-question></p>
+        <div class="options" data-options></div>
+        <div class="feedback" data-feedback></div>
+        <div class="explain-panel" data-explanation hidden></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    window.GAME_CONFIG = {
+  "slug": "time-scheduler",
+  "title": "通勤时间调度员",
+  "concept": "时钟、经过时间、日程安排",
+  "everyday": "赶车、做饭、安排作业和休息",
+  "accent": "#0891b2",
+  "warm": "#eab308",
+  "type": "time",
+  "rounds": [
+    {
+      "scene": "7:35 出门，路上 28 分钟",
+      "start": "07:35",
+      "minutes": 28,
+      "answer": "08:03"
+    },
+    {
+      "scene": "18:10 开始做饭，45 分钟后",
+      "start": "18:10",
+      "minutes": 45,
+      "answer": "18:55"
+    },
+    {
+      "scene": "20:25 阅读 35 分钟",
+      "start": "20:25",
+      "minutes": 35,
+      "answer": "21:00"
+    },
+    {
+      "scene": "14:50 电影前准备 25 分钟",
+      "start": "14:50",
+      "minutes": 25,
+      "answer": "15:15"
+    },
+    {
+      "scene": "9:48 等车 17 分钟",
+      "start": "09:48",
+      "minutes": 17,
+      "answer": "10:05"
+    }
+  ]
+};
+  </script>
+  <script>(function gameRuntime() {
+const config = window.GAME_CONFIG;
+const els = {
+  scene: document.querySelector("[data-scene]"),
+  visual: document.querySelector("[data-visual]"),
+  question: document.querySelector("[data-question]"),
+  options: document.querySelector("[data-options]"),
+  feedback: document.querySelector("[data-feedback]"),
+  explanation: document.querySelector("[data-explanation]"),
+  score: document.querySelector("[data-score]"),
+  round: document.querySelector("[data-round]"),
+  next: document.querySelector("[data-next]"),
+  explain: document.querySelector("[data-explain]"),
+  reset: document.querySelector("[data-reset]"),
+  progress: document.querySelector("[data-progress]"),
+};
+let roundIndex = 0;
+let score = 0;
+let locked = false;
+let mistakesThisRound = 0;
+
+function money(value) {
+  return "¥" + Number(value).toFixed(Number.isInteger(value) ? 0 : 1);
+}
+
+function answerText(value, unit = "") {
+  const n = Number(value);
+  const text = Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+  return unit ? text + " " + unit : text;
+}
+
+function correctText(round) {
+  if (config.type === "time") return round.answer;
+  if (config.type === "unitPrice") return "选项 " + (round.answer + 1);
+  if (config.type === "change" || config.type === "discount") return money(round.answer);
+  return answerText(round.answer, round.unit);
+}
+
+function parseAmount(text) {
+  const match = String(text).match(/[\d.]+/);
+  return match ? Number(match[0]) : 0;
+}
+
+function sum(values) {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function cpaSteps(round) {
+  if (config.type === "change") {
+    const itemTotal = round.items.reduce((total, item) => total + item[1], 0);
+    return [
+      ["具体", `把每样东西当作收银台上的实物：${round.items.map((item) => `${item[0]} ${money(item[1])}`).join("，")}。先只看买了什么。`],
+      ["图像", `画一条金额条：整条是付款 ${money(round.paid)}，前面一段是商品合计，后面空出来的一段就是找零。`],
+      ["算式", `先合计商品：${round.items.map((item) => item[1]).join(" + ")} = ${itemTotal}。再用付款减合计：${round.paid} - ${itemTotal} = ${round.answer}。现在回到选项里找这个结果。`],
+    ];
+  }
+  if (config.type === "discount") {
+    const percent = round.discount.includes("折")
+      ? parseAmount(round.discount) * 10
+      : 100 - parseAmount(round.discount);
+    return [
+      ["具体", `把原价 ${money(round.original)} 看成完整的 100%。${round.discount} 表示只付其中的 ${percent}%。`],
+      ["图像", `把价格条平均看成 100 份，保留 ${percent} 份；如果是 8折，就是保留 80 份。`],
+      ["算式", `优惠后价格 = 原价 × ${percent} ÷ 100，所以 ${round.original} × ${percent} ÷ 100 = ${round.answer}。再去选项里找这个金额。`],
+    ];
+  }
+  if (config.type === "unitPrice") {
+    return [
+      ["具体", `把两个包装都拆成“每 1 个单位多少钱”来比，不能只看总价。`],
+      ["图像", round.options.map((option, index) => `选项 ${index + 1}：${money(option[1])} 平均分到 ${option[0]}。`).join(" ")],
+      ["算式", round.options.map((option, index) => {
+        const unit = option[1] / parseFloat(option[0]);
+        return `选项 ${index + 1}: ${option[1]} ÷ ${parseFloat(option[0])} ≈ ${unit.toFixed(2)}`;
+      }).join("；") + "。比较每单位价格，较小的更划算。"],
+    ];
+  }
+  if (config.type === "time") {
+    const [hour, minute] = round.start.split(":").map(Number);
+    const hourPart = Math.floor(round.minutes / 60);
+    const minutePart = round.minutes % 60;
+    const totalMinutes = hour * 60 + minute + round.minutes;
+    const endHour = Math.floor(totalMinutes / 60);
+    const endMinute = totalMinutes % 60;
+    return [
+      ["具体", `想象钟面从 ${round.start} 开始走，先走完整的小时，再走剩下的分钟。`],
+      ["图像", `在时间线上标出 ${round.start}，向右跳 ${hourPart} 小时，再跳 ${minutePart} 分钟。`],
+      ["算式", `${minute} + ${round.minutes} 分钟要进位到小时：总分钟数是 ${totalMinutes} 分钟，也就是 ${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")}。现在回选项验证。`],
+    ];
+  }
+  if (config.type === "ratio") {
+    const onePerson = round.baseAmount / round.basePeople;
+    return [
+      ["具体", `先想 ${round.basePeople} 人份共享 ${round.baseAmount} ${round.unit}，每个人分到同样多。`],
+      ["图像", `画 ${round.basePeople} 个相同小格，总量是 ${round.baseAmount} ${round.unit}；再画 ${round.targetPeople} 个同样小格。`],
+      ["算式", `每 1 人份：${round.baseAmount} ÷ ${round.basePeople} = ${onePerson} ${round.unit}。${round.targetPeople} 人份：${onePerson} × ${round.targetPeople} = ${round.answer} ${round.unit}。`],
+    ];
+  }
+  if (config.type === "convert") {
+    return [
+      ["具体", `先确认两个单位谁大谁小。大单位变小单位，数量会变多；小单位变大单位，数量会变少。`],
+      ["图像", `把 ${round.from} 放在单位换算表的一边，目标单位是 ${round.unit}，沿着单位阶梯移动。`],
+      ["算式", `按照常用换算关系移动小数点或乘除进率，得到 ${round.answer} ${round.unit}。再回到选项里匹配这个数值。`],
+    ];
+  }
+  if (config.type === "measure") {
+    if (round.mode === "面积") {
+      return [
+        ["具体", `把房间看成一块地垫，长边有 ${round.length} 米，宽边有 ${round.width} 米。`],
+        ["图像", `画成长方形网格：每一行有 ${round.length} 个 1 平方米，一共有 ${round.width} 行。`],
+        ["算式", `面积 = 长 × 宽，所以 ${round.length} × ${round.width} = ${round.answer} 平方米。`],
+      ];
+    }
+    return [
+      ["具体", `周长是沿着边走一圈，不是铺满里面。`],
+      ["图像", `长方形有两条长边、两条宽边：${round.length}、${round.width}、${round.length}、${round.width}。`],
+      ["算式", `周长 = (${round.length} + ${round.width}) × 2 = ${round.answer} 米。`],
+    ];
+  }
+  if (round.mode === "平均") {
+    return [
+      ["具体", `把这些数量想成几堆物品：${round.values.join("、")}。平均就是重新分，让每堆一样多。`],
+      ["图像", `先把所有柱子的高度合在一起，再平均分给 ${round.values.length} 天。`],
+      ["算式", `总数：${round.values.join(" + ")} = ${sum(round.values)}。平均数：${sum(round.values)} ÷ ${round.values.length} = ${round.answer} ${round.unit}。`],
+    ];
+  }
+  if (round.mode === "总数") {
+    return [
+      ["具体", `总数就是把每一天的数据全部收集到一起。`],
+      ["图像", `把每根柱子的高度接起来，形成一条总量条。`],
+      ["算式", `${round.values.join(" + ")} = ${round.answer} ${round.unit}。`],
+    ];
+  }
+  return [
+    ["具体", `范围表示最大值和最小值相差多少。先从 ${round.values.join("、")} 中找最大和最小。`],
+    ["图像", `在数线上标出最大值 ${Math.max(...round.values)} 和最小值 ${Math.min(...round.values)}，中间距离就是范围。`],
+    ["算式", `${Math.max(...round.values)} - ${Math.min(...round.values)} = ${round.answer} ${round.unit}。`],
+  ];
+}
+
+function renderExplanation(round) {
+  const steps = cpaSteps(round);
+  els.explanation.innerHTML = `<div class="cpa-head">CPA 分步讲解</div>${steps.map((step, index) => `<div class="cpa-step"><b>${index + 1}. ${step[0]}</b><p>${step[1]}</p></div>`).join("")}<div class="try-again">看完后再选一次，先用理解找到答案。</div>`;
+  els.explanation.hidden = false;
+}
+
+function shuffle(items) {
+  return items.map((value) => ({ value, sort: Math.random() })).sort((a, b) => a.sort - b.sort).map((item) => item.value);
+}
+
+function makeOptions(answer, unit, kind) {
+  const n = Number(answer);
+  let variants;
+  if (kind === "time") {
+    const [hour, minute] = answer.split(":").map(Number);
+    const toTime = (delta) => {
+      const total = hour * 60 + minute + delta;
+      const h = Math.floor(((total % 1440) + 1440) % 1440 / 60);
+      const m = ((total % 60) + 60) % 60;
+      return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+    };
+    variants = [answer, toTime(10), toTime(-5), toTime(15)];
+  } else {
+    const step = Math.max(1, Math.round(Math.abs(n) * 0.12));
+    variants = [n, n + step, Math.max(0, n - step), n + step * 2];
+    if (Math.abs(n) < 2) variants = [n, n + 0.25, Math.max(0, n - 0.25), n + 0.5];
+    variants = variants.map((v) => answerText(v, unit));
+  }
+  return shuffle([...new Set(variants)]).slice(0, 4);
+}
+
+function drawStore(round) {
+  const total = round.items.reduce((sum, item) => sum + item[1], 0);
+  return `<div class="receipt"><div class="receipt-head">${round.scene}</div>${round.items.map((item) => `<div><span>${item[0]}</span><strong>${money(item[1])}</strong></div>`).join("")}<div class="receipt-total"><span>合计</span><strong>${money(total)}</strong></div><div class="paid">支付 ${money(round.paid)}</div></div>`;
+}
+
+function drawDiscount(round) {
+  return `<div class="product-stage"><div class="hanger"></div><div class="shirt"><span>${round.scene}</span></div><div class="price-tag"><b>${money(round.original)}</b><small>${round.discount}</small></div></div>`;
+}
+
+function drawUnitPrice(round) {
+  return `<div class="shelf">${round.options.map((option, idx) => `<div class="pack"><div class="pack-top">${round.scene}</div><b>${option[0]}</b><span>${money(option[1])}</span><small>选项 ${idx + 1}</small></div>`).join("")}</div>`;
+}
+
+function drawClock(round) {
+  const [hour, minute] = round.start.split(":").map(Number);
+  const hourDeg = ((hour % 12) + minute / 60) * 30;
+  const minDeg = minute * 6;
+  return `<div class="clock"><i style="transform:rotate(${hourDeg}deg)" class="hour"></i><i style="transform:rotate(${minDeg}deg)" class="minute"></i><b>${round.start}</b></div><div class="duration">经过 ${round.minutes} 分钟</div>`;
+}
+
+function drawRecipe(round) {
+  return `<div class="recipe-board"><div class="pot"></div><div class="recipe-lines"><p>${round.basePeople} 人份</p><b>${round.baseAmount} ${round.unit}</b><p>调整到 ${round.targetPeople} 人份</p></div></div>`;
+}
+
+function drawConvert(round) {
+  return `<div class="parcel"><div class="tape"></div><b>${round.from}</b><span>换算标签</span></div>`;
+}
+
+function drawMeasure(round) {
+  const cells = Array.from({ length: round.length * round.width }, (_, idx) => `<span style="animation-delay:${idx * 18}ms"></span>`).join("");
+  return `<div class="room-wrap"><div class="room-grid" style="grid-template-columns:repeat(${round.length},1fr);grid-template-rows:repeat(${round.width},1fr)">${cells}</div><div class="dims"><b>${round.length}m</b><b>${round.width}m</b></div></div>`;
+}
+
+function drawData(round) {
+  const max = Math.max(...round.values);
+  return `<div class="bars">${round.values.map((value, idx) => `<div class="bar-col"><i style="height:${Math.max(18, value / max * 130)}px"></i><b>${value}</b><span>第${idx + 1}天</span></div>`).join("")}</div>`;
+}
+
+function renderVisual(round) {
+  if (config.type === "change") return drawStore(round);
+  if (config.type === "discount") return drawDiscount(round);
+  if (config.type === "unitPrice") return drawUnitPrice(round);
+  if (config.type === "time") return drawClock(round);
+  if (config.type === "ratio") return drawRecipe(round);
+  if (config.type === "convert") return drawConvert(round);
+  if (config.type === "measure") return drawMeasure(round);
+  return drawData(round);
+}
+
+function questionFor(round) {
+  if (config.type === "change") return `应该找零多少？`;
+  if (config.type === "discount") return `${round.scene} 优惠后多少钱？`;
+  if (config.type === "unitPrice") return `哪一个包装单价更低？`;
+  if (config.type === "time") return `结束时间是几点？`;
+  if (config.type === "ratio") return `需要多少 ${round.unit}？`;
+  if (config.type === "convert") return `换算后的数值是多少？`;
+  if (config.type === "measure") return `${round.mode} 是多少？`;
+  return `${round.mode} 是多少？`;
+}
+
+function optionsFor(round) {
+  if (config.type === "change" || config.type === "discount") return makeOptions(round.answer, "", "number").map((x) => x.startsWith("¥") ? x : "¥" + x.replace(/\s.*/, ""));
+  if (config.type === "unitPrice") return round.options.map((option, idx) => {
+    const price = option[1] / parseFloat(option[0]);
+    return { label: `${option[0]} / ${money(option[1])}，约 ${money(price)} 每单位`, value: idx };
+  });
+  if (config.type === "time") return makeOptions(round.answer, "", "time");
+  return makeOptions(round.answer, round.unit, "number");
+}
+
+function getOptionValue(option) {
+  if (typeof option === "object") return option.value;
+  if (config.type === "time") return option;
+  return Number(String(option).replace(/[^\d.-]/g, ""));
+}
+
+function isCorrect(round, option) {
+  const value = getOptionValue(option);
+  if (config.type === "unitPrice") return value === round.answer;
+  if (config.type === "time") return value === round.answer;
+  return Math.abs(Number(value) - Number(round.answer)) < 0.001;
+}
+
+function render() {
+  locked = false;
+  mistakesThisRound = 0;
+  const round = config.rounds[roundIndex];
+  els.scene.textContent = round.scene;
+  els.visual.innerHTML = renderVisual(round);
+  els.question.textContent = questionFor(round);
+  els.feedback.textContent = "选择一个答案开始本轮挑战。";
+  els.feedback.className = "feedback";
+  els.explain.hidden = true;
+  els.explanation.hidden = true;
+  els.explanation.innerHTML = "";
+  els.options.innerHTML = "";
+  const options = optionsFor(round);
+  shuffle(options).forEach((option) => {
+    const button = document.createElement("button");
+    button.className = "option";
+    button.type = "button";
+    button.textContent = typeof option === "object" ? option.label : option;
+    button.addEventListener("click", () => choose(button, option));
+    els.options.append(button);
+  });
+  els.score.textContent = score;
+  els.round.textContent = `${roundIndex + 1}/${config.rounds.length}`;
+  els.progress.style.width = `${(roundIndex) / config.rounds.length * 100}%`;
+  els.next.disabled = true;
+}
+
+function choose(button, option) {
+  if (locked) return;
+  const round = config.rounds[roundIndex];
+  const correct = isCorrect(round, option);
+  if (correct) {
+    locked = true;
+    score += mistakesThisRound ? 10 : 20;
+    button.classList.add("correct");
+    els.feedback.textContent = mistakesThisRound ? "这次找到了。错题经过讲解再做对，理解会更稳。" : "答对了。这个数学判断在真实生活里很有用。";
+    els.feedback.classList.add("good");
+    els.explain.hidden = true;
+    els.next.disabled = false;
+    els.progress.style.width = `${(roundIndex + 1) / config.rounds.length * 100}%`;
+  } else {
+    mistakesThisRound += 1;
+    button.classList.add("wrong");
+    button.disabled = true;
+    els.feedback.textContent = "这个答案还不对。先别急着看结果，点“讲解”按 CPA 步骤想一遍，再回来重选。";
+    els.feedback.classList.add("bad");
+    els.explain.hidden = false;
+  }
+  els.score.textContent = score;
+}
+
+els.explain.addEventListener("click", () => {
+  renderExplanation(config.rounds[roundIndex]);
+});
+
+els.next.addEventListener("click", () => {
+  if (roundIndex < config.rounds.length - 1) {
+    roundIndex += 1;
+    render();
+  } else {
+    els.visual.innerHTML = `<div class="finish"><b>${score}</b><span>总分</span><p>今天掌握了：${config.concept}</p></div>`;
+    els.scene.textContent = "挑战完成";
+    els.question.textContent = score >= 80 ? "可以进入真实生活试试看了。" : "再玩一轮会更稳。";
+    els.options.innerHTML = "";
+    els.feedback.textContent = "点击重新开始可以刷新练习。";
+    els.next.disabled = true;
+    els.progress.style.width = "100%";
+  }
+});
+
+els.reset.addEventListener("click", () => {
+  roundIndex = 0;
+  score = 0;
+  render();
+});
+
+render();
+})();</script>
+</body>
+</html>
